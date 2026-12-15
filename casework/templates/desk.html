@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block main %}
+<div class="workspace"><aside id="inbox"><div class="line"><h2>Inbox</h2><span class="spacer"></span><span class="count">{{ pending }} open</span></div>
+<form class="search"><input type="search" name="q" value="{{ q }}" placeholder="Search ticket or order" aria-label="Search ticket or order"><input type="hidden" name="view" value="{{ view }}"></form>
+<nav>{% for value,caption in [('all','All'),('open','Open'),('prepared','Prepared')] %}<a href="/?view={{ value }}" {% if view==value %}aria-current="page"{% endif %}>{{ caption }}</a>{% endfor %}</nav>
+<div class="queue">{% for r in items %}<a class="item {% if case.id==r.id %}current{% endif %}" href="/?view={{ view }}&q={{ q|urlencode }}&ticket={{ r.id }}#case"><div class="line"><b>{{ r.order.name if r.order else 'Unverified' }}</b><span class="spacer"></span><span class="mini">T{{ r.id }}</span></div><div class="subject"><i class="{{ 'done' if r.prior else r.p.code }}"></i>{{ r.p.title }}</div><p>{{ r.ticket.message.body_text }}</p></a>{% else %}<p>No matching cases. <a href="/">Clear filters</a></p>{% endfor %}</div></aside>
+<main id="case">{% if case %}{% set p=case.p %}{% set order=case.order %}{% set t=case.tracker %}
+<div class="line crumbs"><a href="#inbox">Inbox</a> &nbsp; / &nbsp; Ticket {{ case.id }} <span class="spacer"></span> All times UTC</div>
+<div class="line title"><h1>{{ p.title }}</h1><span class="badge {{ 'green' if case.prior }}">{{ 'Prepared' if case.prior else 'Awaiting review' }}</span></div>
+{% if alert %}<p class="notice" role="alert">{{ alert }}</p>{% endif %}
+<div class="panes"><div>
+<section class="card incoming"><div class="line"><span class="avatar">G</span><b>Customer message</b><span class="spacer"></span><span class="mini">{{ case.ticket.message.created_datetime|datefmt }}</span></div>
+<blockquote>{{ case.ticket.message.body_text }}</blockquote><div class="foot">Gorgias · Message {{ case.ticket.message.id }} <span class="spacer"></span>{% if order %}<span class="verified">✓ Order verified</span>{% else %}Verification pending{% endif %}</div></section>
+{% if order %}<section class="card"><div class="line"><h2>Order {{ order.name }}</h2><span class="spacer"></span><strong>{{ order.currency }} {{ '%.2f'|format(order.value_cents/100) }}</strong></div>
+<div class="product"><svg viewBox="0 0 80 70" width="66" height="59" aria-hidden="true"><path fill="#fbcb84" d="M8 21 40 5 72 21 40 39Z"/><path fill="#d18c49" d="M8 21 40 39V67L8 49Z"/><path fill="#edaa56" d="M40 39 72 21V49L40 67Z"/><path fill="#fff3cf" d="M22 14 30 10 61 27V40L53 44V32Z"/><path stroke="#974829" stroke-width="2" d="m15 39 12 7m-12-3 9 5"/></svg><div><b>{{ order.item }}</b><p>{{ order.fulfillment_count }} shipment{{ 's' if order.fulfillment_count!=1 }} · {{ 'Refunded' if order.refunded else 'Replacement recorded' if order.replacement_order else 'No prior remedy' }}</p></div></div>
+{% if t %}<div class="line tracking"><b>{{ t.carrier }}</b><span class="spacer"></span><code>{{ t.tracking_code }}</code></div>
+<ol>{% for s in t.tracking_details|reverse %}<li><b>{{ s.message }}</b><time>{{ s.datetime|datefmt }}</time></li>{% endfor %}</ol>{% else %}<p>Tracking details unavailable for this review.</p>{% endif %}</section>{% else %}<section class="card"><h2>Order details withheld</h2><p>Check the customer’s authenticated order record before sharing tracking information.</p></section>{% endif %}
+</div><div>
+<section class="card action"><small>Recommended next step</small><h2>{{ p.action }}</h2><p>{{ p.reason }}</p>
+{% if p.due %}<div class="due">Next check · {{ p.due|datefmt }}</div>{% endif %}
+<details><summary>Intent model · {{ p.ai.label|capitalize }}</summary>
+<p>Local retrieval matched this message to labelled examples. Similarity {{ p.ai.similarity }} out of 1. The score is a comparison, not a probability.</p><p>Matching terms · {{ p.ai.signals|join(', ') or 'None' }}</p></details></section>
+<section class="card reply"><div class="line"><h2>Suggested reply</h2><span class="spacer"></span><button type="button" class="bare" id="copy">Copy text</button></div><p id="reply">{{ p.draft }}</p>
+<div class="sources">{% for x in p.refs %}<span>{{ x }}</span>{% endfor %}</div>
+{% if case.prior %}<div class="receipt"><b>✓ {{ (case.prior.payload|decode).task }}</b><p>{{ case.prior.reason }}</p><a href="/records/{{ case.prior.id }}">Download approval record ↓</a></div>
+{% else %}<form method="post" action="/tickets/{{ case.id }}/review" class="review"><input type="hidden" name="nonce" value="{{ request.session.csrf }}"><input type="hidden" name="revision" value="{{ case.rev }}">
+<label>Review note<textarea name="reason" placeholder="What did you check?" required minlength="5" maxlength="500"></textarea></label>
+<div class="line"><button name="choice" value="prepare">Approve &amp; prepare</button><button name="choice" value="escalate" class="outline">Escalate</button></div></form>{% endif %}
+<div class="foot">Local review only · Nothing is sent</div></section>
+{% if history %}<section class="card"><h2>Decision history</h2>{% for h in history %}<details><summary>{{ h.created|datefmt }} · {{ (h.payload|decode).task }}</summary><p>{{ h.reason }}</p><a href="/records/{{ h.id }}">Download record</a></details>{% endfor %}</section>{% endif %}
+</div></div>
+{% else %}<h1>No cases in this view</h1><a href="/">Return to the inbox</a>{% endif %}</main></div>
+{% endblock %}

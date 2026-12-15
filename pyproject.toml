@@ -1,0 +1,13 @@
+[project]
+name="parcelcase"
+version="1.0.0"
+requires-python=">=3.12,<3.13"
+dependencies=["fastapi>=0.115,<1","uvicorn>=0.30,<1","jinja2>=3.1.6,<4","python-multipart>=0.0.20","itsdangerous>=2.2,<3"]
+
+[project.optional-dependencies]
+mcp=["mcp>=1.16,<2"]
+
+[dependency-groups]
+dev=["pytest>=8,<10","httpx>=0.28,<1","ruff>=0.12,<1"]
+[tool.pytest.ini_options]
+pythonpath=["."]
