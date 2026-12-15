@@ -2,6 +2,10 @@
 
 A support agent opens a missing delivery ticket and sees the customer’s message, the matching order, the latest carrier scans and a proposed next step in one place. The agent can check the evidence, prepare a carrier investigation or refer the case to a lead. Every approval produces a downloadable decision record.
 
+[![A support agent reviews a disputed delivery and prepares a local trace record](docs/media/parcelcase.gif)](docs/media/parcelcase.mp4)
+
+[Watch the 16-second film with sound · 1080p](docs/media/parcelcase.mp4)
+
 ![A disputed delivery with carrier evidence and proposed reply](docs/workspace.png)
 
 ## Try the cases
